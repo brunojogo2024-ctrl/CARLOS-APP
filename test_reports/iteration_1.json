@@ -1,0 +1,44 @@
+{
+  "summary": "Full backend CRUD smoke + integration tests for RondaSegura (FastAPI + Motor + JWT). All 19 pytest cases passed on the public EXPO_PUBLIC_BACKEND_URL. Covered: health, admin login (valid/invalid), /auth/me with/without/bad token, public checkpoints list with 4 seeded points (RONDA-PT01..04), checkpoint create/update/delete cycle + duplicate code 400 + auth required, public round creation with GPS/note/photo_base64, admin-only list/detail with guard filter, round update setting status='edited', remove scan, delete round + 404 on missing. Verified no _id leaks and ISO datetime strings in responses.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/auth/me & others (auth-required)", "issue": "FastAPI HTTPBearer returns 403 (not 401) when Authorization header is missing entirely. Test accepts both, but the API contract is slightly inconsistent with 'returns 401 without token'. Consider auto_error=False + explicit 401 for consistency."},
+      {"endpoint": "PUT /api/rounds/{id}", "issue": "Update always forces status='edited' even if caller passes a different status (the line `update[\"status\"] = update.get(\"status\", \"edited\")` is fine, but combined with always setting it means edits never preserve original 'completed'; ensure this is intentional per PRD - it is per the spec but worth noting)."},
+      {"endpoint": "POST /api/rounds", "issue": "Public endpoint accepts arbitrary photo_base64 payloads with no size cap; could be abused. Consider max body size / per-scan size limit."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_ronda_backend.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Optional: Make HTTPBearer auto_error=False and raise explicit 401 (instead of 403) for missing token to match spec wording.",
+    "Optional: Enforce a max size on photo_base64 in scans to protect Mongo storage.",
+    "Suppress passlib bcrypt version warning by pinning bcrypt<4.1 or using passlib>=1.7.5 patch (cosmetic only - login works)."
+  ],
+  "critical_code_review_comments": [
+    "server.py is well-structured under 330 lines, async I/O used throughout via Motor.",
+    "All MongoDB queries project out _id ({'_id': 0}) or use serialize_doc; datetimes converted to ISO strings before insert. Confirmed in tests.",
+    "Admin password is re-hashed on every startup (line 150-153). This is idempotent but produces a DB write on each boot; acceptable for single-admin app.",
+    "CORS allow_origins=['*'] with allow_credentials=True is technically invalid per spec (browsers ignore credentials with wildcard); fine for this app since no cookie auth is used (Bearer header).",
+    "JWT_SECRET is committed in /app/backend/.env with the literal 'change_in_production_2026'. Acceptable for preview, must rotate before production.",
+    "Round update endpoint accepts arbitrary 'status' override from client; could allow setting any string. Consider enum validation."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_ronda_backend.py (new)",
+    "/app/test_reports/pytest/pytest_results.xml (new)"
+  ],
+  "success_rate": {"backend": "100% (19/19)", "frontend": "not tested"},
+  "seed_data_creation": "Tests create TEST-prefixed checkpoints and rounds and clean them up via DELETE within each test class. No residual TEST_ data remains.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend is fully green. Reuse /app/backend/tests/test_ronda_backend.py for regression. Frontend (Expo) was not tested per request. Admin creds: admin@ronda.pt / Admin@2026. Public base URL: https://factory-watch-log.preview.emergentagent.com (all routes under /api).",
+  "rca_of_issue": "N/A - no failures."
+}

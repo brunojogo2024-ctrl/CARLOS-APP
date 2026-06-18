@@ -1,30 +1,217 @@
-import { Text, View, StyleSheet, Image } from "react-native";
+import { useState } from "react";
+import {
+  View, Text, StyleSheet, TextInput, Pressable, KeyboardAvoidingView,
+  Platform, ScrollView, ImageBackground, ActivityIndicator,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { colors, spacing, radius, fontSize } from "@/src/theme";
+import { session } from "@/src/session";
 
-const EXPO_PUBLIC_BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
+export default function Onboarding() {
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [employeeId, setEmployeeId] = useState("");
+  const [clientName, setClientName] = useState("");
+  const [clientContact, setClientContact] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
-export default function Index() {
-  console.log(EXPO_PUBLIC_BACKEND_URL, "EXPO_PUBLIC_BACKEND_URL");
+  const canStart = firstName.trim() && lastName.trim() && employeeId.trim();
+
+  async function startRound() {
+    if (!canStart) {
+      setErrorMsg("Preencha Nome, Apelido e Nº Mecanográfico");
+      return;
+    }
+    setErrorMsg("");
+    setLoading(true);
+    await session.save({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      employeeId: employeeId.trim(),
+      clientName: clientName.trim(),
+      clientContact: clientContact.trim(),
+      startedAt: new Date().toISOString(),
+      scans: [],
+    });
+    setLoading(false);
+    router.push("/patrol");
+  }
 
   return (
-    <View style={styles.container}>
-      <Image
-        source={require("../assets/images/app-image.png")}
-        style={styles.image}
+    <View style={styles.root} testID="onboarding-screen">
+      <ImageBackground
+        source={{ uri: "https://images.pexels.com/photos/29119504/pexels-photo-29119504.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940" }}
+        style={styles.bg}
+        resizeMode="cover"
+      >
+        <LinearGradient
+          colors={["rgba(15,17,21,0.55)", "rgba(15,17,21,0.92)", "#0F1115"]}
+          style={StyleSheet.absoluteFill}
+        />
+        <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            style={{ flex: 1 }}
+          >
+            <ScrollView
+              contentContainerStyle={styles.scroll}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.header}>
+                <View style={styles.logoRow}>
+                  <Ionicons name="shield-checkmark" size={28} color={colors.brand} />
+                  <Text style={styles.brandLabel}>RONDASEGURA</Text>
+                </View>
+                <Text style={styles.title}>Iniciar Turno de Ronda</Text>
+                <Text style={styles.subtitle}>
+                  Preencha os seus dados para começar a registar os pontos de ronda.
+                </Text>
+              </View>
+
+              <View style={styles.form}>
+                <Field
+                  label="Primeiro Nome"
+                  value={firstName}
+                  onChange={setFirstName}
+                  placeholder="ex: João"
+                  testID="input-first-name"
+                  autoCapitalize="words"
+                />
+                <Field
+                  label="Último Nome"
+                  value={lastName}
+                  onChange={setLastName}
+                  placeholder="ex: Silva"
+                  testID="input-last-name"
+                  autoCapitalize="words"
+                />
+                <Field
+                  label="Nº Mecanográfico"
+                  value={employeeId}
+                  onChange={setEmployeeId}
+                  placeholder="ex: 12345"
+                  testID="input-employee-id"
+                  keyboardType="default"
+                />
+                <View style={styles.divider} />
+                <Text style={styles.sectionHint}>Dados do Cliente (opcional)</Text>
+                <Field
+                  label="Nome do Cliente"
+                  value={clientName}
+                  onChange={setClientName}
+                  placeholder="ex: Fábrica ABC"
+                  testID="input-client-name"
+                />
+                <Field
+                  label="Contacto (WhatsApp / Email)"
+                  value={clientContact}
+                  onChange={setClientContact}
+                  placeholder="+351 9XX XXX XXX ou email"
+                  testID="input-client-contact"
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                />
+                {errorMsg ? <Text style={styles.errorMsg} testID="error-msg">{errorMsg}</Text> : null}
+              </View>
+            </ScrollView>
+
+            <View style={styles.footer}>
+              <Pressable
+                onPress={() => router.push("/admin/login")}
+                style={styles.adminBtn}
+                testID="open-admin-btn"
+              >
+                <Ionicons name="lock-closed" size={16} color={colors.onSurfaceTertiary} />
+                <Text style={styles.adminTxt}>Área Admin</Text>
+              </Pressable>
+              <Pressable
+                onPress={startRound}
+                disabled={!canStart || loading}
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  (!canStart || loading) && { opacity: 0.5 },
+                  pressed && { opacity: 0.85 },
+                ]}
+                testID="start-round-btn"
+              >
+                {loading ? (
+                  <ActivityIndicator color={colors.onBrandPrimary} />
+                ) : (
+                  <>
+                    <Text style={styles.primaryBtnTxt}>INICIAR RONDA</Text>
+                    <Ionicons name="arrow-forward" size={20} color={colors.onBrandPrimary} />
+                  </>
+                )}
+              </Pressable>
+            </View>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </ImageBackground>
+    </View>
+  );
+}
+
+function Field({
+  label, value, onChange, placeholder, testID, autoCapitalize = "none", keyboardType = "default",
+}: any) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={colors.onSurfaceTertiary}
+        style={styles.input}
+        autoCapitalize={autoCapitalize}
+        keyboardType={keyboardType}
+        testID={testID}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#0c0c0c",
+  root: { flex: 1, backgroundColor: colors.surface },
+  bg: { flex: 1 },
+  scroll: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.lg },
+  header: { marginBottom: spacing.xl, marginTop: spacing.xl },
+  logoRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.lg },
+  brandLabel: { color: colors.brand, fontSize: 13, letterSpacing: 3, fontWeight: "700" },
+  title: { color: colors.onSurface, fontSize: 34, fontWeight: "800", lineHeight: 38 },
+  subtitle: { color: colors.onSurfaceTertiary, fontSize: fontSize.base, marginTop: spacing.sm, lineHeight: 20 },
+  form: { gap: spacing.md },
+  field: { gap: spacing.sm },
+  fieldLabel: { color: colors.onSurfaceSecondary, fontSize: fontSize.sm, fontWeight: "600", letterSpacing: 0.5, textTransform: "uppercase" },
+  input: {
+    backgroundColor: colors.surfaceSecondary,
+    color: colors.onSurface,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    fontSize: fontSize.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  divider: { height: 1, backgroundColor: colors.divider, marginVertical: spacing.md },
+  sectionHint: { color: colors.onSurfaceTertiary, fontSize: fontSize.sm, fontWeight: "600", marginBottom: spacing.xs, textTransform: "uppercase", letterSpacing: 1 },
+  errorMsg: { color: colors.error, fontSize: fontSize.base, marginTop: spacing.sm, fontWeight: "600" },
+  footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.md, gap: spacing.md, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: colors.surface },
+  primaryBtn: {
+    backgroundColor: colors.brand,
+    borderRadius: radius.md,
+    paddingVertical: 18,
     alignItems: "center",
     justifyContent: "center",
+    flexDirection: "row",
+    gap: spacing.sm,
   },
-  image: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "contain",
-  },
+  primaryBtnTxt: { color: colors.onBrandPrimary, fontSize: 17, fontWeight: "800", letterSpacing: 1.5 },
+  adminBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: spacing.sm },
+  adminTxt: { color: colors.onSurfaceTertiary, fontSize: fontSize.base, fontWeight: "600" },
 });
