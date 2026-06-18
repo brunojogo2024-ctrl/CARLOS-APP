@@ -1,0 +1,167 @@
+{
+  "app_name": "RondaSegura",
+  "personality": "7 Dark-First Utility DARK",
+  "personality_one_liner": "A high-contrast, tactical command-center interface built for fast scanning and operational clarity during night-shift security patrols.",
+  "color": {
+    "surface": "#0F1115",
+    "onSurface": "#E4E5E7",
+    "surfaceSecondary": "#1E2024",
+    "onSurfaceSecondary": "#D1D3D6",
+    "surfaceTertiary": "#2A2D32",
+    "onSurfaceTertiary": "#9BA1A6",
+    "surfaceInverse": "#F2F3F5",
+    "onSurfaceInverse": "#0F1115",
+    "brand": "#F5A623",
+    "brandPrimary": "#F5A623",
+    "onBrandPrimary": "#0F1115",
+    "brandSecondary": "#D88B1A",
+    "onBrandSecondary": "#0F1115",
+    "brandTertiary": "#4A330A",
+    "onBrandTertiary": "#F5A623",
+    "success": "#34C759",
+    "onSuccess": "#0F1115",
+    "warning": "#FFD60A",
+    "onWarning": "#0F1115",
+    "error": "#FF453A",
+    "onError": "#FFFFFF",
+    "info": "#0A84FF",
+    "onInfo": "#FFFFFF",
+    "border": "#2A2D32",
+    "borderStrong": "#4A4D54",
+    "divider": "#1E2024"
+  },
+  "typography": {
+    "displayFontFamily": "Barlow Condensed",
+    "textFontFamily": "IBM Plex Sans",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Dense but legible. Use stacked modules and segmented controls over soft floating cards. Generous thumb zones at the bottom.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 4,
+    "md": 8,
+    "lg": 12,
+    "pill": 999
+  },
+  "shadow_tier": "0",
+  "navigation": "stack_only",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": "false",
+    "do's": ["Use solid surfaceSecondary or surfaceTertiary for elevation instead of blur, ensuring maximum readability in dark environments."],
+    "dont's": ["No blur, no frosted glass. Keep it sharp and tactical."]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "solid surfaceSecondary",
+      "android": "solid surfaceSecondary",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "none",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "GuardIdentification (Onboarding)",
+      "purpose": "Quick entry of First Name, Last Name, and Employee Number to start a shift.",
+      "states": {
+        "loading": "Spinner in the center",
+        "empty": "N/A",
+        "error": "Error toast showing missing fields"
+      },
+      "layout": "Full-bleed background image of dark industrial factory with top-to-bottom dark gradient scrim (up to 90% surfaceInverse mapping to #0F1115). Center-aligned oversized Barlow Condensed title ('RondaSegura'). Single-column form with bottom-sticky 'Iniciar Ronda' primary CTA. Ensure high contrast."
+    },
+    {
+      "name": "ActivePatrol",
+      "purpose": "Live tracking of checkpoints remaining. Command center for the ongoing round.",
+      "states": {
+        "loading": "Skeleton list of checkpoints",
+        "empty": "Illustration of clipboard with 'Nenhum ponto de ronda configurado.'",
+        "error": "Failed to load checkpoints - Retry button"
+      },
+      "layout": "Live operational surface. Top header shows persistent status (time elapsed, points left). List items use tight 120ms transitions. Each checkpoint row displays status (Pending vs Validated). Massive bottom-sticky FAB/Button 'Ler QR Code' for immediate camera access. Divider lines instead of card shadows."
+    },
+    {
+      "name": "QRScanner",
+      "purpose": "Full-screen camera to scan checkpoint QR codes.",
+      "states": {
+        "loading": "Camera initializing",
+        "empty": "N/A",
+        "error": "Camera permission denied message"
+      },
+      "layout": "Full screen camera preview. Dark translucent overlay with a clear scanning cutout in the center. High-visibility 'brandPrimary' corner markers on the scanning box. Text instruction 'Aponte para o QR Code do Ponto' at the top."
+    },
+    {
+      "name": "CheckpointValidation",
+      "purpose": "Confirm checkpoint details (Time, GPS) and add optional notes/photo.",
+      "states": {
+        "loading": "Fetching GPS coordinates...",
+        "empty": "N/A",
+        "error": "GPS signal lost - Retry button"
+      },
+      "layout": "Bottom-sheet style or stacked form. Display locked metrics (Time, Lat/Lng) in condensed mono/display font for a tactical feel. Large blocky inputs for 'Nota' (Notes). Button to capture photo. Sticky bottom 'Validar Ponto' CTA."
+    },
+    {
+      "name": "FinalReport",
+      "purpose": "Review all scanned points and send the report via WhatsApp/Email.",
+      "states": {
+        "loading": "Generating report summary...",
+        "empty": "N/A",
+        "error": "Error generating report"
+      },
+      "layout": "Summary screen. Big metric at the top: '12/12 Pontos Validados' in Barlow Condensed. Scrollable list of verified points with timestamps. Fixed bottom area with dual actions: 'Enviar via WhatsApp' (brandPrimary) and 'Enviar via Email' (surfaceTertiary button)."
+    },
+    {
+      "name": "AdminDashboard",
+      "purpose": "Admin view to check all submitted reports and manage rounds.",
+      "states": {
+        "loading": "Skeleton rows of reports",
+        "empty": "Illustration of clipboard with 'Nenhum relatório submetido.'",
+        "error": "Failed to load reports"
+      },
+      "layout": "Data-heavy utility view. Sticky filters at the top (Date, Guard Name). High information density rows showing Guard Name, Date, and Completion %. Tap to view full details."
+    }
+  ],
+  "images": {
+    "login_background": {
+      "url": "https://images.pexels.com/photos/29119504/pexels-photo-29119504.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Dark industrial cityscape at night"
+    },
+    "guard_avatar_fallback": {
+      "url": "https://images.unsplash.com/photo-1652739758426-56a564265f9e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDF8MHwxfHNlYXJjaHwxfHxzZWN1cml0eSUyMGd1YXJkJTIwcGF0cm9sJTIwc2hpZWxkJTIwaWNvbnxlbnwwfHx8fDE3ODE4MjM5MjZ8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Security guard back view"
+    },
+    "empty_clipboard": {
+      "url": "https://images.pexels.com/photos/7018654/pexels-photo-7018654.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Silhouette holding a clipboard in dark warehouse"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Follow the '7 Dark-First Utility DARK' personality strictly. Do not use pure black (#000000) for the background; stick to the surface token #0F1115.",
+    "Do not use blur or glassmorphism. Use solid colors (surfaceSecondary, surfaceTertiary) for elevation and dividers for separation. This app must look like a high-performance tactical tool.",
+    "Use 'Barlow Condensed' for metrics, large numbers, timers, and major headers. Use 'IBM Plex Sans' for forms and body text.",
+    "For the camera QR scanner, ensure the UI overlay has high contrast corner markers using the brand color (#F5A623).",
+    "Ensure 'Iniciar Ronda' and 'Ler QR Code' are massive, easily tappable sticky buttons at the bottom of the screen with plenty of safe-area clearance.",
+    "The Onboarding screen requires a heavy gradient scrim (black/dark fading) over the background image so the white text is perfectly legible.",
+    "All UI text should be in Portuguese as requested.",
+    "Use react-native-share or expo-sharing for the Final Report WhatsApp/Email integration.",
+    "Mock the authentication (guard just enters name and employee ID and is locally stored as current session)."
+  ]
+}
