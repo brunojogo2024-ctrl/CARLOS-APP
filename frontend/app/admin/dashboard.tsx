@@ -47,6 +47,9 @@ export default function AdminDashboard() {
           <Text style={styles.headerTitle}>Dashboard Admin</Text>
           <Text style={styles.headerSub}>{rounds.length} ronda(s)</Text>
         </View>
+        <Pressable onPress={() => router.push("/admin/license")} style={styles.iconBtn} testID="open-license-btn">
+          <Ionicons name="card" size={22} color={colors.brand} />
+        </Pressable>
         <Pressable onPress={() => router.push("/admin/checkpoints")} style={styles.iconBtn} testID="open-checkpoints-btn">
           <Ionicons name="qr-code" size={22} color={colors.brand} />
         </Pressable>

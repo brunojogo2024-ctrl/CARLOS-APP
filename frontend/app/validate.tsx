@@ -26,17 +26,29 @@ export default function Validate() {
 
   useEffect(() => {
     (async () => {
-      // Get GPS
+      // Load existing scan data if user is revisiting an already-validated point
+      try {
+        const s = await session.load();
+        const existing = s?.scans.find((x) => x.qr_code === code);
+        if (existing) {
+          if (existing.note) setNote(existing.note);
+          if (existing.photo_base64) setPhoto(existing.photo_base64);
+          if (existing.latitude && existing.longitude) {
+            setCoords({ status: "ok", lat: existing.latitude, lon: existing.longitude });
+          }
+        }
+      } catch {}
+      // Get GPS (only if we didn't already restore from existing scan)
       try {
         const perm = await Location.requestForegroundPermissionsAsync();
         if (perm.status !== "granted") {
-          setCoords({ status: "denied" });
+          setCoords((c) => c.status === "loading" ? { status: "denied" } : c);
         } else {
           const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-          setCoords({ status: "ok", lat: loc.coords.latitude, lon: loc.coords.longitude });
+          setCoords((c) => c.status === "ok" ? c : { status: "ok", lat: loc.coords.latitude, lon: loc.coords.longitude });
         }
       } catch {
-        setCoords({ status: "error" });
+        setCoords((c) => c.status === "loading" ? { status: "error" } : c);
       }
       // Lookup checkpoint
       try {

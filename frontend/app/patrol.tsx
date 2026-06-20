@@ -141,8 +141,13 @@ export default function Patrol() {
           ItemSeparatorComponent={() => <View style={styles.rowDivider} />}
           renderItem={({ item }) => {
             const done = scannedCodes.has(item.code);
+            const scan = sess?.scans.find((s) => s.qr_code === item.code);
             return (
-              <View style={styles.row} testID={`checkpoint-row-${item.code}`}>
+              <Pressable
+                style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+                onPress={() => router.push({ pathname: "/validate", params: { code: item.code } })}
+                testID={`checkpoint-row-${item.code}`}
+              >
                 <View style={[styles.statusDot, { backgroundColor: done ? colors.success : colors.surfaceTertiary }]}>
                   <Ionicons
                     name={done ? "checkmark" : "ellipse-outline"}
@@ -158,11 +163,33 @@ export default function Patrol() {
                   {item.description ? (
                     <Text style={styles.rowDesc} numberOfLines={1}>{item.description}</Text>
                   ) : null}
+                  {done ? (
+                    <View style={styles.scanBadges}>
+                      {scan?.photo_base64 ? (
+                        <View style={styles.badge}>
+                          <Ionicons name="camera" size={12} color={colors.brand} />
+                          <Text style={styles.badgeTxt}>FOTO</Text>
+                        </View>
+                      ) : null}
+                      {scan?.note ? (
+                        <View style={styles.badge}>
+                          <Ionicons name="document-text" size={12} color={colors.brand} />
+                          <Text style={styles.badgeTxt}>NOTA</Text>
+                        </View>
+                      ) : null}
+                      <Text style={styles.scanTime}>
+                        {scan?.scanned_at ? new Date(scan.scanned_at).toLocaleTimeString("pt-PT").slice(0, 5) : ""}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
-                <Text style={[styles.rowStatusLabel, { color: done ? colors.success : colors.onSurfaceTertiary }]}>
-                  {done ? "OK" : "PEND."}
-                </Text>
-              </View>
+                <View style={{ alignItems: "flex-end", gap: 4 }}>
+                  <Text style={[styles.rowStatusLabel, { color: done ? colors.success : colors.onSurfaceTertiary }]}>
+                    {done ? "OK" : "PEND."}
+                  </Text>
+                  <Ionicons name={done ? "create-outline" : "camera-outline"} size={16} color={colors.onSurfaceTertiary} />
+                </View>
+              </Pressable>
             );
           }}
         />
@@ -208,6 +235,10 @@ const styles = StyleSheet.create({
   rowMeta: { color: colors.onSurfaceTertiary, fontSize: fontSize.sm, marginTop: 2 },
   rowDesc: { color: colors.onSurfaceTertiary, fontSize: fontSize.sm, marginTop: 2, fontStyle: "italic" },
   rowStatusLabel: { fontSize: fontSize.sm, fontWeight: "800", letterSpacing: 1 },
+  scanBadges: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xs, flexWrap: "wrap" },
+  badge: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.brandTertiary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.sm },
+  badgeTxt: { color: colors.brand, fontSize: 10, fontWeight: "800", letterSpacing: 0.5 },
+  scanTime: { color: colors.onSurfaceTertiary, fontSize: 11, fontWeight: "600" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl, gap: spacing.md },
   emptyTxt: { color: colors.onSurface, fontSize: fontSize.lg, fontWeight: "700", marginTop: spacing.md, textAlign: "center" },
   emptySub: { color: colors.onSurfaceTertiary, fontSize: fontSize.base, textAlign: "center" },

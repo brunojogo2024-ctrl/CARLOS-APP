@@ -87,6 +87,11 @@ export const api = {
     request(`/rounds/${id}`, { method: "PUT", body: data, auth: true }),
   deleteRound: (id: string) =>
     request(`/rounds/${id}`, { method: "DELETE", auth: true }),
+  // License
+  getLicense: () => request<any>("/license"),
+  activateLicense: (plan: "monthly" | "annual") =>
+    request("/license/activate", { method: "POST", body: { plan }, auth: true }),
+  revokeLicense: () => request("/license/revoke", { method: "POST", auth: true }),
 };
 
 export { BASE_URL };

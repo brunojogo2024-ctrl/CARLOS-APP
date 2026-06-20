@@ -171,6 +171,19 @@ async def lifespan(app: FastAPI):
         ]
         await db.checkpoints.insert_many(seeds)
         logger.info("Demo checkpoints seeded.")
+    # Seed license (single doc) if missing - starts with 14-day trial
+    lic = await db.app_license.find_one({"_id": "license"})
+    if not lic:
+        trial_end = datetime.now(timezone.utc) + timedelta(days=14)
+        await db.app_license.insert_one({
+            "_id": "license",
+            "plan": None,
+            "active_until": None,
+            "trial_ends": trial_end.isoformat(),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        })
+        logger.info(f"License trial seeded until {trial_end.isoformat()}")
     yield
     client.close()
 
@@ -316,6 +329,82 @@ async def delete_round(round_id: str, admin: str = Depends(get_current_admin)):
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Ronda não encontrada")
     return {"ok": True}
+
+
+# --- License / Subscription ---
+def compute_license_status(doc: dict) -> dict:
+    now = datetime.now(timezone.utc)
+    plan = doc.get("plan")
+    active_until_str = doc.get("active_until")
+    trial_ends_str = doc.get("trial_ends")
+    active_until = datetime.fromisoformat(active_until_str.replace("Z", "+00:00")) if active_until_str else None
+    trial_ends = datetime.fromisoformat(trial_ends_str.replace("Z", "+00:00")) if trial_ends_str else None
+    status_label = "expired"
+    days_left = 0
+    if active_until and active_until > now:
+        status_label = "active"
+        days_left = (active_until - now).days
+    elif trial_ends and trial_ends > now:
+        status_label = "trial"
+        days_left = (trial_ends - now).days
+    return {
+        "status": status_label,
+        "plan": plan,
+        "active_until": active_until_str,
+        "trial_ends": trial_ends_str,
+        "days_left": days_left,
+        "is_unlocked": status_label in ("active", "trial"),
+        "mbway_number": "910283930",
+        "contact_email": "carlos.secur.operacional@hotmail.com",
+        "price_monthly": 50,
+        "price_annual": 450,
+    }
+
+@api_router.get("/license")
+async def get_license():
+    doc = await db.app_license.find_one({"_id": "license"})
+    if not doc:
+        raise HTTPException(status_code=500, detail="Licença não inicializada")
+    return compute_license_status(doc)
+
+@api_router.post("/license/activate")
+async def activate_license(payload: dict, admin: str = Depends(get_current_admin)):
+    plan = payload.get("plan")
+    if plan not in ("monthly", "annual"):
+        raise HTTPException(status_code=400, detail="Plano inválido (monthly|annual)")
+    doc = await db.app_license.find_one({"_id": "license"})
+    if not doc:
+        raise HTTPException(status_code=500, detail="Licença não inicializada")
+    now = datetime.now(timezone.utc)
+    days = 30 if plan == "monthly" else 365
+    base_str = doc.get("active_until")
+    if base_str:
+        try:
+            base = datetime.fromisoformat(base_str.replace("Z", "+00:00"))
+            if base < now:
+                base = now
+        except Exception:
+            base = now
+    else:
+        base = now
+    new_until = base + timedelta(days=days)
+    await db.app_license.update_one(
+        {"_id": "license"},
+        {"$set": {"plan": plan, "active_until": new_until.isoformat(), "updated_at": now.isoformat()}}
+    )
+    refreshed = await db.app_license.find_one({"_id": "license"})
+    return compute_license_status(refreshed)
+
+@api_router.post("/license/revoke")
+async def revoke_license(admin: str = Depends(get_current_admin)):
+    now = datetime.now(timezone.utc)
+    # Expire immediately (set active_until and trial_ends to now)
+    await db.app_license.update_one(
+        {"_id": "license"},
+        {"$set": {"plan": None, "active_until": now.isoformat(), "trial_ends": now.isoformat(), "updated_at": now.isoformat()}}
+    )
+    refreshed = await db.app_license.find_one({"_id": "license"})
+    return compute_license_status(refreshed)
 
 
 # Include router & middleware

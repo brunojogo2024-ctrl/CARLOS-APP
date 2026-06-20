@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   View, Text, StyleSheet, TextInput, Pressable, KeyboardAvoidingView,
   Platform, ScrollView, ImageBackground, ActivityIndicator,
@@ -9,6 +9,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { colors, spacing, radius, fontSize } from "@/src/theme";
 import { session } from "@/src/session";
+import { api } from "@/src/api";
 
 export default function Onboarding() {
   const [firstName, setFirstName] = useState("");
@@ -18,6 +19,13 @@ export default function Onboarding() {
   const [clientContact, setClientContact] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [license, setLicense] = useState<any>(null);
+
+  useEffect(() => {
+    (async () => {
+      try { setLicense(await api.getLicense()); } catch {}
+    })();
+  }, []);
 
   const canStart = firstName.trim() && lastName.trim() && employeeId.trim();
 
@@ -28,6 +36,16 @@ export default function Onboarding() {
     }
     setErrorMsg("");
     setLoading(true);
+    // Re-check license before starting
+    try {
+      const lic = await api.getLicense();
+      setLicense(lic);
+      if (!lic.is_unlocked) {
+        setLoading(false);
+        router.push({ pathname: "/plano", params: { locked: "1" } });
+        return;
+      }
+    } catch {}
     await session.save({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
@@ -121,14 +139,45 @@ export default function Onboarding() {
             </ScrollView>
 
             <View style={styles.footer}>
-              <Pressable
-                onPress={() => router.push("/admin/login")}
-                style={styles.adminBtn}
-                testID="open-admin-btn"
-              >
-                <Ionicons name="lock-closed" size={16} color={colors.onSurfaceTertiary} />
-                <Text style={styles.adminTxt}>Área Admin</Text>
-              </Pressable>
+              {license && !license.is_unlocked ? (
+                <Pressable
+                  onPress={() => router.push("/plano")}
+                  style={styles.lockedBanner}
+                  testID="locked-banner"
+                >
+                  <Ionicons name="lock-closed" size={16} color={colors.error} />
+                  <Text style={styles.lockedTxt}>Subscrição expirada — toque para renovar</Text>
+                </Pressable>
+              ) : license?.status === "trial" ? (
+                <Pressable
+                  onPress={() => router.push("/plano")}
+                  style={styles.trialBanner}
+                  testID="trial-banner"
+                >
+                  <Ionicons name="time" size={16} color={colors.warning} />
+                  <Text style={styles.trialTxt}>
+                    Trial: {license.days_left} dia(s) restantes · Ver Plano
+                  </Text>
+                </Pressable>
+              ) : null}
+              <View style={styles.footerRow}>
+                <Pressable
+                  onPress={() => router.push("/plano")}
+                  style={styles.adminBtn}
+                  testID="open-plan-btn"
+                >
+                  <Ionicons name="card" size={16} color={colors.onSurfaceTertiary} />
+                  <Text style={styles.adminTxt}>Plano</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => router.push("/admin/login")}
+                  style={styles.adminBtn}
+                  testID="open-admin-btn"
+                >
+                  <Ionicons name="lock-closed" size={16} color={colors.onSurfaceTertiary} />
+                  <Text style={styles.adminTxt}>Área Admin</Text>
+                </Pressable>
+              </View>
               <Pressable
                 onPress={startRound}
                 disabled={!canStart || loading}
@@ -212,6 +261,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   primaryBtnTxt: { color: colors.onBrandPrimary, fontSize: 17, fontWeight: "800", letterSpacing: 1.5 },
-  adminBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: spacing.sm },
+  adminBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: spacing.sm },
   adminTxt: { color: colors.onSurfaceTertiary, fontSize: fontSize.base, fontWeight: "600" },
+  footerRow: { flexDirection: "row", gap: spacing.md },
+  lockedBanner: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.md, backgroundColor: "rgba(255,69,58,0.15)", borderRadius: radius.md, borderWidth: 1, borderColor: colors.error },
+  lockedTxt: { color: colors.error, fontSize: fontSize.sm, fontWeight: "700" },
+  trialBanner: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.md, backgroundColor: "rgba(255,214,10,0.12)", borderRadius: radius.md, borderWidth: 1, borderColor: colors.warning },
+  trialTxt: { color: colors.warning, fontSize: fontSize.sm, fontWeight: "700" },
 });
