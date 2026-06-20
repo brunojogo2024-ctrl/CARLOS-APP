@@ -105,6 +105,7 @@ export default function Validate() {
       scanned_at: now.toISOString(),
       latitude: coords.lat,
       longitude: coords.lon,
+      address: coords.address || "",
       note: note.trim(),
       photo_base64: photo,
     };
@@ -162,12 +163,21 @@ export default function Validate() {
             <View style={styles.metricRow}>
               <Ionicons name="location-outline" size={20} color={colors.brand} />
               <Text style={styles.metricK}>GPS</Text>
-              <Text style={styles.metricV} testID="gps-value">
-                {coords.status === "loading" && "A obter..."}
-                {coords.status === "ok" && `${coords.lat?.toFixed(5)}, ${coords.lon?.toFixed(5)}`}
-                {coords.status === "denied" && "Permissão negada"}
-                {coords.status === "error" && "Sem sinal"}
-              </Text>
+              <View style={{ flex: 1 }}>
+                {coords.status === "loading" && <Text style={styles.metricV}>A obter...</Text>}
+                {coords.status === "ok" && (
+                  <>
+                    {coords.address ? (
+                      <Text style={styles.metricVAddress} testID="gps-address" numberOfLines={3}>{coords.address}</Text>
+                    ) : null}
+                    <Text style={[styles.metricV, coords.address && styles.metricVSmall]} testID="gps-value">
+                      {coords.lat?.toFixed(5)}, {coords.lon?.toFixed(5)}
+                    </Text>
+                  </>
+                )}
+                {coords.status === "denied" && <Text style={styles.metricV}>Permissão negada</Text>}
+                {coords.status === "error" && <Text style={styles.metricV}>Sem sinal</Text>}
+              </View>
             </View>
           </View>
 
@@ -240,7 +250,9 @@ const styles = StyleSheet.create({
   metricBlock: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
   metricRow: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.md, paddingHorizontal: spacing.lg, gap: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.divider },
   metricK: { color: colors.onSurfaceTertiary, fontSize: 11, fontWeight: "700", letterSpacing: 1.5, width: 60 },
-  metricV: { color: colors.onSurface, fontSize: fontSize.lg, fontWeight: "700", flex: 1, textAlign: "right" },
+  metricV: { color: colors.onSurface, fontSize: fontSize.lg, fontWeight: "700", textAlign: "right" },
+  metricVAddress: { color: colors.onSurface, fontSize: fontSize.base, fontWeight: "700", textAlign: "right", lineHeight: 18 },
+  metricVSmall: { fontSize: 11, color: colors.onSurfaceTertiary, marginTop: 2, fontWeight: "500" },
   sectionLabel: { color: colors.onSurfaceTertiary, fontSize: 11, fontWeight: "700", letterSpacing: 1.5 },
   photoActions: { flexDirection: "row", gap: spacing.md },
   photoBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.surfaceTertiary, paddingVertical: spacing.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderStrong },

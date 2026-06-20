@@ -9,6 +9,7 @@ export type Scan = {
   scanned_at: string;
   latitude?: number;
   longitude?: number;
+  address?: string;
   note?: string;
   photo_base64?: string;
 };

@@ -1,10 +1,12 @@
 import { useCallback, useState } from "react";
 import {
-  View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking,
-  TextInput, KeyboardAvoidingView, Platform,
+  View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, Platform,
+  TextInput, KeyboardAvoidingView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import * as Print from "expo-print";
+import * as Sharing from "expo-sharing";
 import { router, useFocusEffect } from "expo-router";
 import { colors, spacing, radius, fontSize } from "@/src/theme";
 import { session, type GuardSession } from "@/src/session";
@@ -92,18 +94,37 @@ export default function Report() {
     if (!contact.trim()) { setError("Indique o contacto do cliente"); return; }
     const ok = await persistRound();
     if (!ok) return;
-    // Sanitize phone — default to Portugal (+351) when no country code
+    // If photos exist, generate PDF and use native share so user can pick WhatsApp & attach the file
+    const hasPhotos = sess!.scans.some((s) => !!s.photo_base64);
+    if (hasPhotos) {
+      const uri = await generatePDF();
+      if (!uri) return;
+      try {
+        const available = await Sharing.isAvailableAsync();
+        if (!available) {
+          setError("Partilha indisponível neste dispositivo");
+          return;
+        }
+        await Sharing.shareAsync(uri, {
+          mimeType: "application/pdf",
+          dialogTitle: "Partilhar Relatório de Ronda",
+          UTI: "com.adobe.pdf",
+        });
+      } catch (e: any) {
+        setError("Não foi possível abrir o partilhador: " + e.message);
+      }
+      return;
+    }
+    // No photos — text-only via wa.me
     let raw = contact.replace(/[^\d+]/g, "");
     if (raw.startsWith("00")) raw = "+" + raw.slice(2);
     if (!raw.startsWith("+")) {
-      // strip leading zeros, then prepend Portugal indicative
       raw = raw.replace(/^0+/, "");
       raw = "+351" + raw;
     }
-    const phone = raw.slice(1); // wa.me needs no '+'
+    const phone = raw.slice(1);
     const text = encodeURIComponent(buildReportText());
-    const url = `https://wa.me/${phone}?text=${text}`;
-    Linking.openURL(url).catch(() => setError("Não foi possível abrir o WhatsApp"));
+    Linking.openURL(`https://wa.me/${phone}?text=${text}`).catch(() => setError("Não foi possível abrir o WhatsApp"));
   }
 
   async function sendEmail() {
@@ -111,6 +132,26 @@ export default function Report() {
     if (!contact.trim()) { setError("Indique o email do cliente"); return; }
     const ok = await persistRound();
     if (!ok) return;
+    const hasPhotos = sess!.scans.some((s) => !!s.photo_base64);
+    if (hasPhotos) {
+      const uri = await generatePDF();
+      if (!uri) return;
+      try {
+        const available = await Sharing.isAvailableAsync();
+        if (!available) {
+          setError("Partilha indisponível neste dispositivo");
+          return;
+        }
+        await Sharing.shareAsync(uri, {
+          mimeType: "application/pdf",
+          dialogTitle: "Partilhar Relatório de Ronda",
+          UTI: "com.adobe.pdf",
+        });
+      } catch (e: any) {
+        setError("Não foi possível abrir o partilhador: " + e.message);
+      }
+      return;
+    }
     const subject = encodeURIComponent(`Relatório de Ronda - ${sess!.firstName} ${sess!.lastName}`);
     const body = encodeURIComponent(buildReportText());
     Linking.openURL(`mailto:${contact}?subject=${subject}&body=${body}`).catch(() => setError("Não foi possível abrir o email"));
@@ -244,8 +285,16 @@ export default function Report() {
   );
 }
 
-function Row({ k, v, last }: { k: string; v: string; last?: boolean }) {
-  return (
+function escapeHtml(s: string): string {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function Row({ k, v, last }: { k: string; v: string; last?: boolean }) {  return (
     <View style={[rowStyles.row, last && { borderBottomWidth: 0 }]}>
       <Text style={rowStyles.k}>{k}</Text>
       <Text style={rowStyles.v} numberOfLines={1}>{v}</Text>
@@ -261,6 +310,36 @@ const rowStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  headerTitle: { color: colors.onSurface, fontSize: fontSize.lg, fontWeight: "700" },
+  scroll: { padding: spacing.lg, paddingBottom: 200, gap: spacing.lg },
+  bigMetric: { alignItems: "center", paddingVertical: spacing.xl, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  bigNumber: { color: colors.brand, fontSize: 56, fontWeight: "900", letterSpacing: 2 },
+  bigLabel: { color: colors.onSurfaceSecondary, fontSize: fontSize.base, marginTop: spacing.xs, textTransform: "uppercase", letterSpacing: 1 },
+  summaryCard: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  sectionLabel: { color: colors.onSurfaceTertiary, fontSize: 11, fontWeight: "700", letterSpacing: 1.5 },
+  emptyTxt: { color: colors.onSurfaceTertiary, fontSize: fontSize.base, fontStyle: "italic" },
+  scansList: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
+  scanRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  scanIdx: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.brandTertiary, alignItems: "center", justifyContent: "center" },
+  scanIdxTxt: { color: colors.brand, fontWeight: "800" },
+  scanName: { color: colors.onSurface, fontSize: fontSize.base, fontWeight: "700" },
+  scanMeta: { color: colors.onSurfaceTertiary, fontSize: fontSize.sm, marginTop: 2 },
+  scanNote: { color: colors.onSurfaceSecondary, fontSize: fontSize.sm, marginTop: 2, fontStyle: "italic" },
+  field: { gap: spacing.sm },
+  fieldLabel: { color: colors.onSurfaceSecondary, fontSize: fontSize.sm, fontWeight: "600" },
+  input: { backgroundColor: colors.surfaceSecondary, color: colors.onSurface, borderRadius: radius.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, fontSize: fontSize.base, borderWidth: 1, borderColor: colors.border },
+  error: { color: colors.error, fontSize: fontSize.base },
+  success: { color: colors.success, fontSize: fontSize.base },
+  footer: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.md, borderTopWidth: 1, borderTopColor: colors.divider, backgroundColor: colors.surface },
+  btnRow: { flexDirection: "row", gap: spacing.md },
+  whatsBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.brand, borderRadius: radius.md, paddingVertical: 16 },
+  emailBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, backgroundColor: colors.surfaceTertiary, borderRadius: radius.md, paddingVertical: 16, borderWidth: 1, borderColor: colors.borderStrong },
+  btnTxtDark: { color: colors.onBrandPrimary, fontWeight: "800", letterSpacing: 1 },
+  btnTxtLight: { color: colors.onSurface, fontWeight: "800", letterSpacing: 1 },
+  endBtn: { borderRadius: radius.md, paddingVertical: 12, alignItems: "center", justifyContent: "center" },
+  endTxt: { color: colors.onSurfaceTertiary, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase" },
+});
+or: colors.divider },
   headerTitle: { color: colors.onSurface, fontSize: fontSize.lg, fontWeight: "700" },
   scroll: { padding: spacing.lg, paddingBottom: 200, gap: spacing.lg },
   bigMetric: { alignItems: "center", paddingVertical: spacing.xl, backgroundColor: colors.surfaceSecondary, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
