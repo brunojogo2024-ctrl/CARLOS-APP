@@ -111,7 +111,7 @@ export default function Onboarding() {
                   label="Contacto (WhatsApp / Email)"
                   value={clientContact}
                   onChange={setClientContact}
-                  placeholder="+351 9XX XXX XXX ou email"
+                  placeholder="9XX XXX XXX ou email"
                   testID="input-client-contact"
                   autoCapitalize="none"
                   keyboardType="email-address"

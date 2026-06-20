@@ -92,9 +92,15 @@ export default function Report() {
     if (!contact.trim()) { setError("Indique o contacto do cliente"); return; }
     const ok = await persistRound();
     if (!ok) return;
-    // Sanitize phone
-    const digits = contact.replace(/[^\d+]/g, "");
-    const phone = digits.startsWith("+") ? digits.slice(1) : digits.startsWith("00") ? digits.slice(2) : digits;
+    // Sanitize phone — default to Portugal (+351) when no country code
+    let raw = contact.replace(/[^\d+]/g, "");
+    if (raw.startsWith("00")) raw = "+" + raw.slice(2);
+    if (!raw.startsWith("+")) {
+      // strip leading zeros, then prepend Portugal indicative
+      raw = raw.replace(/^0+/, "");
+      raw = "+351" + raw;
+    }
+    const phone = raw.slice(1); // wa.me needs no '+'
     const text = encodeURIComponent(buildReportText());
     const url = `https://wa.me/${phone}?text=${text}`;
     Linking.openURL(url).catch(() => setError("Não foi possível abrir o WhatsApp"));
@@ -186,7 +192,7 @@ export default function Report() {
             <TextInput
               value={contact}
               onChangeText={setContact}
-              placeholder="+351 9XX XXX XXX  ou  email@cliente.pt"
+              placeholder="9XX XXX XXX  ou  email@cliente.pt"
               placeholderTextColor={colors.onSurfaceTertiary}
               style={styles.input}
               autoCapitalize="none"

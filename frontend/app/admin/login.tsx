@@ -83,12 +83,16 @@ export default function AdminLogin() {
             <TextInput
               value={password}
               onChangeText={setPassword}
-              placeholder="••••••••"
+              placeholder="Admin@2026"
               placeholderTextColor={colors.onSurfaceTertiary}
               secureTextEntry
               style={styles.input}
+              autoFocus
+              returnKeyType="done"
+              onSubmitEditing={doLogin}
               testID="admin-password-input"
             />
+            <Text style={styles.hint}>Por defeito: Admin@2026 (pode alterar no servidor)</Text>
           </View>
 
           {errorMsg ? <Text style={styles.error} testID="admin-login-error">{errorMsg}</Text> : null}
@@ -121,4 +125,5 @@ const styles = StyleSheet.create({
   error: { color: colors.error, fontSize: fontSize.base, marginTop: spacing.xs },
   primaryBtn: { backgroundColor: colors.brand, borderRadius: radius.md, paddingVertical: 18, alignItems: "center", justifyContent: "center", marginTop: spacing.lg },
   primaryTxt: { color: colors.onBrandPrimary, fontSize: 16, fontWeight: "800", letterSpacing: 1.5 },
+  hint: { color: colors.onSurfaceTertiary, fontSize: 11, fontStyle: "italic", marginTop: 2 },
 });
