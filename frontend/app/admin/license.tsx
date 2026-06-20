@@ -93,12 +93,12 @@ export default function AdminLicense() {
         </View>
 
         <Text style={styles.section}>ATIVAR / RENOVAR</Text>
-        <Text style={styles.hint}>Após receber o pagamento via MB Way (910283930) ou outro meio, clique no plano correspondente para adicionar 30 ou 365 dias à subscrição atual.</Text>
+        <Text style={styles.hint}>Após receber o pagamento via MB Way (910283930) ou outro meio, clique no plano para adicionar 30 dias à subscrição atual.</Text>
 
-        <View style={styles.planCard} testID="admin-monthly-card">
+        <View style={[styles.planCard, styles.planCardHighlight]} testID="admin-monthly-card">
           <View style={styles.planHead}>
             <Text style={styles.planName}>MENSAL</Text>
-            <Text style={styles.price}>50€</Text>
+            <Text style={styles.price}>45€</Text>
           </View>
           <Text style={styles.planDesc}>Adiciona 30 dias à subscrição</Text>
           <Pressable
@@ -111,28 +111,6 @@ export default function AdminLicense() {
               <>
                 <Ionicons name="checkmark-circle" size={18} color={colors.onBrandPrimary} />
                 <Text style={styles.activateTxt}>ATIVAR MENSAL</Text>
-              </>
-            )}
-          </Pressable>
-        </View>
-
-        <View style={[styles.planCard, styles.planCardHighlight]} testID="admin-annual-card">
-          <View style={styles.bestBadge}><Text style={styles.bestBadgeTxt}>POUPA 150€</Text></View>
-          <View style={styles.planHead}>
-            <Text style={styles.planName}>ANUAL</Text>
-            <Text style={styles.price}>450€</Text>
-          </View>
-          <Text style={styles.planDesc}>Adiciona 365 dias à subscrição</Text>
-          <Pressable
-            onPress={() => activate("annual")}
-            disabled={busy}
-            style={({ pressed }) => [styles.activateBtn, pressed && { opacity: 0.85 }, busy && { opacity: 0.5 }]}
-            testID="activate-annual-btn"
-          >
-            {busy ? <ActivityIndicator color={colors.onBrandPrimary} /> : (
-              <>
-                <Ionicons name="checkmark-circle" size={18} color={colors.onBrandPrimary} />
-                <Text style={styles.activateTxt}>ATIVAR ANUAL</Text>
               </>
             )}
           </Pressable>

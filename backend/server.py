@@ -356,7 +356,7 @@ def compute_license_status(doc: dict) -> dict:
         "is_unlocked": status_label in ("active", "trial"),
         "mbway_number": "910283930",
         "contact_email": "carlos.secur.operacional@hotmail.com",
-        "price_monthly": 50,
+        "price_monthly": 45,
         "price_annual": 450,
     }
 

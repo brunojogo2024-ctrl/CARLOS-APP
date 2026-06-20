@@ -110,16 +110,16 @@ export default function PlanScreen() {
         </View>
 
         {/* Plans */}
-        <Text style={styles.section}>ESCOLHA O SEU PLANO</Text>
+        <Text style={styles.section}>PLANO DISPONÍVEL</Text>
 
-        <View style={styles.planCard}>
+        <View style={[styles.planCard, styles.planCardHighlight]}>
           <View style={styles.planHead}>
             <View>
               <Text style={styles.planName}>MENSAL</Text>
-              <Text style={styles.planSub}>Pagamento todos os meses</Text>
+              <Text style={styles.planSub}>Pagamento mensal · sem fidelização</Text>
             </View>
             <View style={styles.priceWrap}>
-              <Text style={styles.priceVal}>50</Text>
+              <Text style={styles.priceVal}>45</Text>
               <Text style={styles.priceCur}>€</Text>
             </View>
           </View>
@@ -127,44 +127,15 @@ export default function PlanScreen() {
             <Feature txt="Rondas ilimitadas" />
             <Feature txt="QR codes ilimitados" />
             <Feature txt="Histórico completo" />
-            <Feature txt="Suporte via email" />
+            <Feature txt="Envio de relatórios por WhatsApp e Email" />
+            <Feature txt="Suporte por email" />
           </View>
           <View style={styles.btnRow}>
             <Pressable onPress={openMBWay} style={[styles.btn, styles.btnPrimary]} testID="mbway-monthly-btn">
               <Ionicons name="phone-portrait" size={18} color={colors.onBrandPrimary} />
               <Text style={styles.btnPrimaryTxt}>MB WAY</Text>
             </Pressable>
-            <Pressable onPress={() => openEmail("Mensal", 50)} style={[styles.btn, styles.btnSecondary]} testID="email-monthly-btn">
-              <Ionicons name="mail" size={18} color={colors.onSurface} />
-              <Text style={styles.btnSecondaryTxt}>EMAIL</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={[styles.planCard, styles.planCardHighlight]}>
-          <View style={styles.bestBadge}><Text style={styles.bestBadgeTxt}>POUPA 150€</Text></View>
-          <View style={styles.planHead}>
-            <View>
-              <Text style={styles.planName}>ANUAL</Text>
-              <Text style={styles.planSub}>Equivalente a 37,50€/mês</Text>
-            </View>
-            <View style={styles.priceWrap}>
-              <Text style={styles.priceVal}>450</Text>
-              <Text style={styles.priceCur}>€</Text>
-            </View>
-          </View>
-          <View style={styles.featList}>
-            <Feature txt="Tudo do plano Mensal" />
-            <Feature txt="3 meses gratuitos" />
-            <Feature txt="Prioridade no suporte" />
-            <Feature txt="Pagamento único anual" />
-          </View>
-          <View style={styles.btnRow}>
-            <Pressable onPress={openMBWay} style={[styles.btn, styles.btnPrimary]} testID="mbway-annual-btn">
-              <Ionicons name="phone-portrait" size={18} color={colors.onBrandPrimary} />
-              <Text style={styles.btnPrimaryTxt}>MB WAY</Text>
-            </Pressable>
-            <Pressable onPress={() => openEmail("Anual", 450)} style={[styles.btn, styles.btnSecondary]} testID="email-annual-btn">
+            <Pressable onPress={() => openEmail("Mensal", 45)} style={[styles.btn, styles.btnSecondary]} testID="email-monthly-btn">
               <Ionicons name="mail" size={18} color={colors.onSurface} />
               <Text style={styles.btnSecondaryTxt}>EMAIL</Text>
             </Pressable>
